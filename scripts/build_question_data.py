@@ -28,6 +28,13 @@ def load_shared_strings(archive: zipfile.ZipFile) -> list[str]:
 
 
 def read_cell_value(cell: ET.Element, shared_strings: list[str]) -> str:
+    # openpyxl 等工具存檔時常把文字寫成 inline string（<is><t>…</t></is>），不是 sharedStrings。
+    if cell.attrib.get("t") == "inlineStr":
+        inline = cell.find(f"{MAIN_NS}is")
+        if inline is None:
+            return ""
+        return "".join(node.text or "" for node in inline.iter(f"{MAIN_NS}t"))
+
     value_node = cell.find(f"{MAIN_NS}v")
     if value_node is None:
         return ""
