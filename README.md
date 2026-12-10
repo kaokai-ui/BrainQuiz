@@ -47,8 +47,30 @@
 `D:\KK\Project\Line` 的 Google Apps Script（`sendDailyQuiz`）每天早上把當天題目推到 LINE 群組。它**不會讀這個網站**：題庫是內嵌在 `gas-daily-quiz.gs` 裡的一份複本，出題演算法與基準日和 `app.js` 相同。
 
 - 題庫沒變：GAS 自己會一路發到 2033 年，再從第 1 題重來，不用動。
-- 題庫有變：跑 `scripts/sync_line_gas.py` 更新 `.gs`，再把整份貼到 script.google.com 的 quiz 指令碼覆蓋。沒貼的話 LINE 會繼續發舊題目，跟網站不一致。
+- 題庫有變：照下面「更新 GAS 題庫」的步驟重新貼一次。沒貼的話 LINE 會繼續發舊題目，跟網站不一致。
 - 本機版 `send-quiz.ps1` 直接讀 `data/questions.js`，不用另外同步。
+
+### 更新 GAS 題庫（每次題庫有變都要做）
+
+GAS 專案位置：[script.google.com](https://script.google.com) →「我的專案」→ **Line早安**（早安訊息和動腦題目放在同一個專案）。左側有兩個檔案：
+
+- `Morning.gs`：早安訊息，**不要動**。
+- `BrainQuiz.gs`：動腦題目，**要換的是這個**（內容就是 `gas-daily-quiz.gs`）。
+
+步驟：
+
+1. **產生新檔**：在 `D:\KK\Project\BrainQuiz` 執行 `py -3.13 scripts/sync_line_gas.py`，它會更新 `D:\KK\Project\Line\gas-daily-quiz.gs`。
+2. **複製**：用記事本或 VS Code 開 `gas-daily-quiz.gs`，Ctrl+A 全選、Ctrl+C 複製。檔案約 640 KB、7000 多行，是正常的。
+3. **開 GAS**：script.google.com →「我的專案」→ Line早安 → 左側點 `BrainQuiz.gs`。
+4. **貼上**：先點一下程式碼區，Ctrl+A 全選、Delete 刪掉，再 Ctrl+V 貼上（要等幾秒）。
+5. **存檔**：Ctrl+S，確認上方的存檔圖示變成灰色（不能按）。
+6. **確認貼對**：先點一下程式碼區再按 Ctrl+F（沒點的話跳出來的是瀏覽器搜尋，只找得到畫面上看得到的行），搜尋：
+   - `sync_line_gas`：第 66 行的「以下為題庫資料（由 … sync_line_gas.py 生成）」找得到，代表是工具產生的新版。
+   - 這次改過的任一題文字（例如某個新類比題）：找得到，代表新題庫有貼進去。
+7. **不用改觸發條件**：原本的 `sendDailyQuiz`（時間驅動、日計時器、上午 7～8 點）會繼續用。
+8. **不要按「執行」**：執行 `sendDailyQuiz` 會真的發一則題目到群組。想確認有沒有正常發送，隔天到左側「我的執行項目」看 `sendDailyQuiz` 的狀態是不是「已完成」。
+
+註：編輯器上方黃色的「此文件包含許多不明確的 Unicode 字元」是題目裡的全形符號（＝、：、–）造成的，不影響執行，忽略即可。
 
 ## 修改題庫的步驟
 
@@ -57,7 +79,7 @@
 1. 用 Excel 編輯 `365_Brain.quiz.xlsx`（只改內容，不要改工作表名稱或欄位順序）。
 2. 轉檔：`py -3.13 scripts/build_question_data.py`
 3. 檢查：`node scripts/validate_questions.mjs`，要看到「全部通過」。
-4. 同步 LINE：`py -3.13 scripts/sync_line_gas.py`，再把 `D:\KK\Project\Line\gas-daily-quiz.gs` 整份貼到 GAS 覆蓋。
+4. 同步 LINE：照上面「更新 GAS 題庫」的步驟，產生新的 `gas-daily-quiz.gs` 並貼到 GAS 的 `BrainQuiz.gs` 存檔。**最容易忘的就是這一步。**
 5. `git commit` 並 `git push`，網站自動更新。
 
 注意：
@@ -74,7 +96,7 @@
 2. **換一套新題庫，從第 1 題開始**：
    1. 用新題目取代 `365_Brain.quiz.xlsx` 五個工作表的內容（格式同上），照「修改題庫的步驟」轉檔與檢查。
    2. 把三個地方的基準日改成新題庫第 1 題的日期（各星期都要是那個星期幾）：`app.js` 的 `DECK_BASE_DATES`、`Line\gas-daily-quiz.gs` 的 `QUIZ_BASE_DATES`、`Line\send-quiz.ps1` 的 `$BaseDates`。
-   3. 同步 LINE、push。
+   3. 同步 LINE（「更新 GAS 題庫」的步驟，記得基準日改完也要重貼）、push。
 3. **保留舊題庫、往後追加新題**：把新題目加在各工作表的最後面，不用改基準日。例如在 2033-05 之前把每套加到 730 題，就會接著出第 366 題以後的新題。
 
 ## 驗證紀錄
